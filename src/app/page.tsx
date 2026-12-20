@@ -1,5 +1,4 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { SyntheticEvent, useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
 
@@ -11,8 +10,6 @@ interface ChatMessage {
     role: string;
   }
 }
-
-const socket: Socket = io();
 
 function getCookie(key: string): string {
   const match = document.cookie.split("; ").find((row) => row.startsWith(`${key}=`))
@@ -28,6 +25,7 @@ export default function Home() {
   const [text, setText] = useState<string>("");
   const [message, setMessage] = useState<ChatMessage[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null)
+  const socketRef = useRef<Socket | null>(null)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -47,17 +45,26 @@ export default function Home() {
       role,
     })
     setChecked(true)
+    const socket: Socket = io();
+    socketRef.current = socket;
+
     const onMessage = (msg: ChatMessage) => setMessage((prev) => [...prev, msg]);
+    const onHistory = (history: ChatMessage[]) => setMessage(history);
     socket.on("chat_message", onMessage);
+    socket.on("chat_history", onHistory)
     return () => {
       socket.off("chat_message", onMessage)
+      socket.off("chat_history", onHistory)
+      socket.disconnect();
+      socketRef.current = null;
     }
   }, [])
 
   const sendMessage = (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault()
     const newText = text.trim()
-    if (!newText) return;
+    const socket = socketRef.current;
+    if (!newText || !socket) return;
     socket.emit("chat_message", {
       id: Date.now(),
       message: newText,
