@@ -1,6 +1,9 @@
 # CHAT APP
 This is a basic chat app to chat with friend and colleagues or in emergency cases if company communication service stops
 
+## Password
+`hackclub`
+
 ## Getting Started 
 
 ### Prerequisites
