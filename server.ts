@@ -16,8 +16,8 @@ app.prepare().then(() => {
     io.on("connection", (socket) => {
         console.log(`User Connected: ${socket.id}`)
 
-        socket.on("chat message", (msg) => {
-            io.emit(`chat message ${msg}`)
+        socket.on("chat_message", (msg) => {
+            io.emit(`chat_message`, msg)
         })
 
         socket.on("disconnect", () => {
