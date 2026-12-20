@@ -9,6 +9,9 @@ function getCookie(key: string): string {
 export default function Login() {
   const [name, setName] = useState<string>("");
   const [role, setRole] = useState<string>("");
+  const [password, setPassword] = useState<string>("");
+  const [error, setError] = useState<string>("");
+  const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
     if (getCookie("name") && getCookie("role")) {
@@ -16,14 +19,31 @@ export default function Login() {
     }
   }, [])
 
-  const handleSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
+  const handleSubmit = async(e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const expires = new Date(
-      Date.now() + 7 * 24 * 60 * 60 * 1000,
-    ).toUTCString();
-    document.cookie = `name=${encodeURIComponent(name.trim())}; expires=${expires}; path=/`;
-    document.cookie = `role=${encodeURIComponent(role.trim())}; expires=${expires}; path=/`;
-    window.location.replace("/")
+    setError("");
+    setLoading(true);
+    try {
+        const res = await fetch("/api/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name: name.trim(),
+                role: role.trim(),
+                password,
+            })
+        })
+        if (!res.ok) {
+            setError("Incorrect Password")
+            setPassword("")
+            return
+        }
+        window.location.replace("/")
+    } catch {
+        setError("Something Went Wrong")
+    } finally {
+        setLoading(false)
+    }
   };
 
   return (
@@ -56,12 +76,25 @@ export default function Login() {
           onChange={(e) => setRole(e.target.value)}
           className="mb-4 w-full bg-green-950 rounded-lg focus:outline-none py-2"
         />
+        <label htmlFor="password" className="mb-1 block text-sm text-white">
+          Password
+        </label>
+        <input
+          id="password"
+          type="password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="mb-4 w-full bg-green-950 rounded-lg focus:outline-none py-2"
+        />
+        {error && <p className="mb-4 text-sm text-red-500">{error}</p>}
 
         <button
           type="submit"
+          disabled={loading}
           className="w-full rounded bg-green-950 p-2.5 text-white hover:bg-green-900/60"
         >
-          Submit
+          {loading ? "Checking..." : "Submit"}
         </button>
       </form>
     </div>
