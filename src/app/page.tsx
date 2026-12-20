@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { SyntheticEvent, useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
 
@@ -13,11 +14,17 @@ interface ChatMessage {
 
 const socket: Socket = io();
 
+function getCookie(key: string): string {
+  const match = document.cookie.split("; ").find((row) => row.startsWith(`${key}=`))
+  return match ? decodeURIComponent(match.split("=")[1] ?? "") : ""
+}
+
 export default function Home() {
   const [user, setUser] = useState<{ name: string; role: string }>({
     name: "",
     role: "",
   });
+  const [checked, setChecked] = useState<boolean>(false);
   const [text, setText] = useState<string>("");
   const [message, setMessage] = useState<ChatMessage[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -27,10 +34,19 @@ export default function Home() {
   }, [message])
 
   useEffect(() => {
+    const name = getCookie("name")
+    const role = getCookie("role")
+
+    if (!name || !role) {
+      window.location.replace("/login")
+      return
+    }
+
     setUser({
-      role: "sr dev",
-      name: "hardik"
+      name,
+      role,
     })
+    setChecked(true)
     const onMessage = (msg: ChatMessage) => setMessage((prev) => [...prev, msg]);
     socket.on("chat_message", onMessage);
     return () => {
@@ -49,6 +65,7 @@ export default function Home() {
     })
     setText("")
   }
+  if (!checked) return null;
   return (
     <div className="flex h-screen flex-col">
       <nav>
@@ -86,6 +103,7 @@ export default function Home() {
         <input 
           value={text}
           onChange={(e) => setText(e.target.value)}
+          required
           placeholder="Type your message..."
           className="flex-1 rounded-full border px-4 py-2 focus:outline-none border-gray-900"
         />
